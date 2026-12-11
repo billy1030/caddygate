@@ -11,15 +11,15 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/caddydock/caddydock/internal/api"
-	"github.com/caddydock/caddydock/internal/auth"
-	"github.com/caddydock/caddydock/internal/caddy"
-	"github.com/caddydock/caddydock/internal/compiler"
-	"github.com/caddydock/caddydock/internal/config"
-	"github.com/caddydock/caddydock/internal/docker"
-	"github.com/caddydock/caddydock/internal/health"
-	"github.com/caddydock/caddydock/internal/logs"
-	"github.com/caddydock/caddydock/internal/store"
+	"github.com/billy1030/caddygate/internal/api"
+	"github.com/billy1030/caddygate/internal/auth"
+	"github.com/billy1030/caddygate/internal/caddy"
+	"github.com/billy1030/caddygate/internal/compiler"
+	"github.com/billy1030/caddygate/internal/config"
+	"github.com/billy1030/caddygate/internal/docker"
+	"github.com/billy1030/caddygate/internal/health"
+	"github.com/billy1030/caddygate/internal/logs"
+	"github.com/billy1030/caddygate/internal/store"
 )
 
 func main() {

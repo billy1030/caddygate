@@ -2,7 +2,7 @@ package store
 
 import "time"
 
-// User represents an admin user of CaddyDock.
+// User represents an admin user of CaddyGate.
 type User struct {
 	ID           string    `json:"id"`
 	Username     string    `json:"username"`

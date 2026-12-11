@@ -189,6 +189,12 @@ func (s *Store) migrate() error {
 		}
 	}
 
+	// Migrate legacy sample host/override names from CaddyDock -> CaddyGate
+	_, _ = s.db.Exec(`UPDATE proxy_hosts SET name = REPLACE(name, 'CaddyDock', 'CaddyGate') WHERE name LIKE '%CaddyDock%'`)
+	_, _ = s.db.Exec(`UPDATE proxy_hosts SET custom_headers_json = REPLACE(custom_headers_json, 'CaddyDock', 'CaddyGate') WHERE custom_headers_json LIKE '%CaddyDock%'`)
+	_, _ = s.db.Exec(`UPDATE docker_overrides SET match_key = 'caddygate:whoami' WHERE match_key = 'caddydock:whoami'`)
+	_, _ = s.db.Exec(`UPDATE docker_overrides SET custom_headers_json = REPLACE(custom_headers_json, 'CaddyDock', 'CaddyGate') WHERE custom_headers_json LIKE '%CaddyDock%'`)
+
 	return nil
 }
 

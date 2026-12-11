@@ -11,10 +11,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/caddydock/caddydock/internal/caddy"
-	"github.com/caddydock/caddydock/internal/config"
-	"github.com/caddydock/caddydock/internal/docker"
-	"github.com/caddydock/caddydock/internal/store"
+	"github.com/billy1030/caddygate/internal/caddy"
+	"github.com/billy1030/caddygate/internal/config"
+	"github.com/billy1030/caddygate/internal/docker"
+	"github.com/billy1030/caddygate/internal/store"
 )
 
 // CompileInput bundles all state needed to deterministically render a Caddyfile.

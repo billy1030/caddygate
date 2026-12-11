@@ -1,4 +1,4 @@
-module github.com/caddydock/caddydock
+module github.com/billy1030/caddygate
 
 go 1.26.2
 

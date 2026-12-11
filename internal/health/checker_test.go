@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/caddydock/caddydock/internal/store"
+	"github.com/billy1030/caddygate/internal/store"
 )
 
 func TestProbeHostUpAndDown(t *testing.T) {

@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/caddydock/caddydock/internal/docker"
-	"github.com/caddydock/caddydock/internal/store"
+	"github.com/billy1030/caddygate/internal/docker"
+	"github.com/billy1030/caddygate/internal/store"
 )
 
 func TestCompileHybridAndConflictDetection(t *testing.T) {
@@ -29,7 +29,7 @@ func TestCompileHybridAndConflictDetection(t *testing.T) {
 				Enabled:       true,
 				ExtraDomains:  []string{"whoami-alt.example.com"},
 				TLSMode:       "internal",
-				CustomHeaders: map[string]string{"X-Powered-By": "CaddyDock"},
+				CustomHeaders: map[string]string{"X-Powered-By": "CaddyGate"},
 			},
 		},
 		ManualHosts: []store.ProxyHost{
@@ -92,7 +92,7 @@ func TestCompileHybridAndConflictDetection(t *testing.T) {
 		"acme_dns cloudflare REDACTED",
 		"whoami.example.com, whoami-alt.example.com {",
 		"tls internal",
-		`X-Powered-By "CaddyDock"`,
+		`X-Powered-By "CaddyGate"`,
 		"tls /data/certs/cert-1.crt /data/certs/cert-1.key",
 		"tls_insecure_skip_verify",
 		"dns cloudflare REDACTED",

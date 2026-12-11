@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/caddydock/caddydock/internal/store"
+	"github.com/billy1030/caddygate/internal/store"
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/argon2"
 )

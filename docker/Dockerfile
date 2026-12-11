@@ -14,7 +14,7 @@ RUN go mod download
 COPY cmd/ ./cmd/
 COPY internal/ ./internal/
 COPY --from=ui-builder /src/internal/ui/dist ./internal/ui/dist
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/caddygate ./cmd/caddydock
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/caddygate ./cmd/caddygate
 
 # Stage 3: Build Caddy with DNS-01, rate-limit, and Coraza WAF (OWASP CRS) plugins via xcaddy
 FROM caddy:2-builder-alpine AS caddy-builder

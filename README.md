@@ -2,6 +2,8 @@
 
 An easy-to-use **Web GUI for Caddy Reverse Proxy & Coraza Firewall (WAF)** (`v0.3.0`) — manage Docker apps, automatic HTTPS certificates, and OWASP web attack protection from a single dashboard, with no manual config file editing required.
 
+![CaddyGate Web GUI](docs/screenshots/caddygate-ui.jpg)
+
 ## Key Features
 
 - **Docker Container Auto-Discovery:** Automatically detects running Docker containers, networks, exposed ports, and `caddy*` labels, with 1-click **Configure Proxy** and **Customize Rules** overrides.

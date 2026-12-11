@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/caddydock/caddydock/internal/auth"
-	"github.com/caddydock/caddydock/internal/store"
+	"github.com/billy1030/caddygate/internal/auth"
+	"github.com/billy1030/caddygate/internal/store"
 	"github.com/go-chi/chi/v5"
 )
 

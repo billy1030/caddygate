@@ -11,20 +11,20 @@ import (
 	"sync"
 	"time"
 
-	"github.com/caddydock/caddydock/internal/auth"
-	"github.com/caddydock/caddydock/internal/caddy"
-	"github.com/caddydock/caddydock/internal/compiler"
-	"github.com/caddydock/caddydock/internal/config"
-	"github.com/caddydock/caddydock/internal/docker"
-	"github.com/caddydock/caddydock/internal/health"
-	"github.com/caddydock/caddydock/internal/logs"
-	"github.com/caddydock/caddydock/internal/store"
-	"github.com/caddydock/caddydock/internal/ui"
+	"github.com/billy1030/caddygate/internal/auth"
+	"github.com/billy1030/caddygate/internal/caddy"
+	"github.com/billy1030/caddygate/internal/compiler"
+	"github.com/billy1030/caddygate/internal/config"
+	"github.com/billy1030/caddygate/internal/docker"
+	"github.com/billy1030/caddygate/internal/health"
+	"github.com/billy1030/caddygate/internal/logs"
+	"github.com/billy1030/caddygate/internal/store"
+	"github.com/billy1030/caddygate/internal/ui"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 )
 
-// Server wires HTTP routes for the CaddyDock API and embedded Web GUI.
+// Server wires HTTP routes for the CaddyGate API and embedded Web GUI.
 type Server struct {
 	cfg           *config.Config
 	store         *store.Store

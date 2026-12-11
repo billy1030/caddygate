@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/caddydock/caddydock/internal/docker"
-	"github.com/caddydock/caddydock/internal/store"
+	"github.com/billy1030/caddygate/internal/docker"
+	"github.com/billy1030/caddygate/internal/store"
 )
 
 // UpstreamStatus reports reachability of a single upstream target.
