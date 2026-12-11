@@ -1,5 +1,7 @@
 # CaddyGate
 
+<a href="https://buymeacoffee.com/billy1030" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="50"></a>
+
 An easy-to-use **Web GUI for Caddy Reverse Proxy & Coraza Firewall (WAF)** (`v0.3.0`) — manage Docker apps, automatic HTTPS certificates, and OWASP web attack protection from a single dashboard, with no manual config file editing required.
 
 ![CaddyGate Proxy Hosts](docs/screenshots/proxy-hosts-v2.png)
