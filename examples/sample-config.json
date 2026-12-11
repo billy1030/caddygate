@@ -1,0 +1,113 @@
+{
+  "version": "1",
+  "global_settings": {
+    "acme_email": "admin@example.com",
+    "acme_staging": true,
+    "auto_https": "",
+    "default_dns_provider_id": "",
+    "access_log_path": "",
+    "extra_global_conf": ""
+  },
+  "proxy_hosts": [
+    {
+      "name": "Sample Web (Nginx)",
+      "domains": ["web.local"],
+      "upstreams": ["sample-web:80"],
+      "enabled": true,
+      "tls_mode": "internal",
+      "security_headers": true,
+      "websockets": true,
+      "insecure_skip_verify": false,
+      "preserve_host": false,
+      "custom_headers": {
+        "X-Proxied-By": "CaddyGate"
+      },
+      "raw_directives": "encode gzip zstd",
+      "docker_container": "sample-web"
+    },
+    {
+      "name": "Full-Stack Demo (Web + /api)",
+      "domains": ["app.local"],
+      "upstreams": ["sample-web:80"],
+      "enabled": true,
+      "tls_mode": "internal",
+      "security_headers": true,
+      "lb_policy": "round_robin",
+      "health_check_path": "/",
+      "path_routes": [
+        {
+          "path": "/api/*",
+          "upstreams": ["sample-api:5678"],
+          "strip_prefix": true
+        }
+      ],
+      "rate_limit": {
+        "enabled": true,
+        "events": 120,
+        "window": "1m"
+      },
+      "websockets": true,
+      "insecure_skip_verify": false,
+      "preserve_host": false,
+      "custom_headers": {},
+      "raw_directives": ""
+    },
+    {
+      "name": "Sample API Direct",
+      "domains": ["api.local"],
+      "upstreams": ["sample-api:5678"],
+      "enabled": true,
+      "tls_mode": "internal",
+      "security_headers": true,
+      "websockets": true,
+      "insecure_skip_verify": false,
+      "preserve_host": false,
+      "custom_headers": {},
+      "raw_directives": "",
+      "docker_container": "sample-api"
+    },
+    {
+      "name": "WWW Redirect Sample",
+      "domains": ["www.app.local"],
+      "upstreams": [],
+      "enabled": true,
+      "tls_mode": "internal",
+      "redirect": {
+        "enabled": true,
+        "target": "https://app.local{uri}",
+        "code": 301
+      },
+      "websockets": false,
+      "insecure_skip_verify": false,
+      "preserve_host": false,
+      "custom_headers": {},
+      "raw_directives": ""
+    },
+    {
+      "name": "CaddyGate Admin (Self-Proxy)",
+      "domains": ["proxy.local"],
+      "upstreams": ["127.0.0.1:8080"],
+      "enabled": true,
+      "tls_mode": "internal",
+      "security_headers": true,
+      "websockets": true,
+      "insecure_skip_verify": false,
+      "preserve_host": false,
+      "custom_headers": {},
+      "raw_directives": ""
+    }
+  ],
+  "docker_overrides": [
+    {
+      "match_key": "caddygate:whoami",
+      "enabled": true,
+      "disable_label_route": false,
+      "extra_domains": ["whoami-alt.local"],
+      "tls_mode": "internal",
+      "custom_headers": {
+        "X-Override": "CaddyGate-GUI"
+      },
+      "raw_directives": "encode gzip zstd"
+    }
+  ]
+}

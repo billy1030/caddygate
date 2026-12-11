@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/api/client.ts","./src/components/accessliststab.tsx","./src/components/certificatestab.tsx","./src/components/configstudiotab.tsx","./src/components/dashboardtab.tsx","./src/components/hostmodal.tsx","./src/components/livelogstab.tsx","./src/components/overridemodal.tsx","./src/components/securityaudittab.tsx"],"version":"5.9.3"}

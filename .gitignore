@@ -1,0 +1,29 @@
+# Binaries & build artifacts
+/bin/
+/dist/
+*.exe
+*.dll
+*.so
+*.dylib
+/caddydock
+/caddygate
+
+# Data & local state
+/data/
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.local
+
+# Frontend
+web/node_modules/
+web/dist/
+internal/ui/dist/*
+!internal/ui/dist/.gitkeep
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

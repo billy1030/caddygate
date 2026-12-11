@@ -1,0 +1,83 @@
+name: caddygate
+
+services:
+  caddygate:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: caddygate
+    restart: unless-stopped
+    ports:
+      - "8088:80" # Mapped to 8088 so it does not conflict with existing nginx on port 80
+      - "443:443"
+      - "443:443/udp"
+      - "8080:8080" # Web GUI (restrict to LAN/VPN or reverse-proxy behind Caddy)
+    environment:
+      CADDYGATE_MANAGE_CADDY: "true"
+      CADDYGATE_DOCKER_ENABLED: "true"
+      CADDYGATE_REDIS_ADDR: "caddygate-redis:6379"
+      CADDYGATE_LOG_RETENTION_MINUTES: "15"
+      # Optional: use docker-socket-proxy instead of mounting docker.sock directly:
+      # DOCKER_HOST: "tcp://socket-proxy:2375"
+    depends_on:
+      - caddygate-redis
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ../data:/data/caddygate
+      - caddygate_data:/data
+      - caddygate_config:/config
+    networks:
+      - caddy_net
+
+  # Redis for 15-minute access log retention
+  caddygate-redis:
+    image: redis:7-alpine
+    container_name: caddygate-redis
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    networks:
+      - caddy_net
+
+  # 1) Label-Managed Sample Container (caddy-docker-proxy compatible)
+  # Auto-discovered by CaddyGate via caddy* labels — no GUI setup required!
+  whoami:
+    image: traefik/whoami
+    container_name: whoami
+    restart: unless-stopped
+    labels:
+      caddy: whoami.local
+      caddy.tls: internal
+      caddy.reverse_proxy: "{{upstreams 80}}"
+    networks:
+      - caddy_net
+
+  # 2) Unlabelled Web Sample Container (Nginx)
+  # Expose via the GUI ("Docker Containers" -> "Configure Proxy" or Load Demo Setup)
+  sample-web:
+    image: nginx:alpine
+    container_name: sample-web
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    networks:
+      - caddy_net
+
+  # 3) Sample Backend API Container (for Path Routing /api/* & Up/Down Detection testing)
+  # Stop this container (`docker stop sample-api`) to see live DOWN detection in CaddyGate!
+  sample-api:
+    image: hashicorp/http-echo:latest
+    container_name: sample-api
+    restart: unless-stopped
+    command: ["-listen=:5678", "-text={\"service\":\"sample-api\",\"status\":\"ok\"}"]
+    ports:
+      - "5678:5678"
+    networks:
+      - caddy_net
+
+volumes:
+  caddygate_data:
+  caddygate_config:
+
+networks:
+  caddy_net:
+    driver: bridge
