@@ -1,6 +1,6 @@
-# CaddyGate User Guide (`v0.1.1`)
+# CaddyGate User Guide
 
-**CaddyGate** is a hybrid **Caddy Docker Reverse Proxy + Web GUI** that combines `caddy-docker-proxy`-style Docker container label auto-discovery with a modern web interface for managing manual proxy hosts, GUI overrides, TLS/DNS-01 certificates, security middleware, live client health checks, and observability.
+**CaddyGate** is an all-in-one **Caddy Docker Reverse Proxy, Coraza Firewall (WAF) & Web GUI** that combines `caddy-docker-proxy`-style Docker container label auto-discovery with a clean single-viewport web dashboard for managing proxy hosts, container overrides, automatic HTTPS/DNS-01 certificates, OWASP WAF firewall rules, access lists, live client health checks, and Redis-backed live logs.
 
 ---
 
@@ -32,11 +32,12 @@ Think of **CaddyGate** like a **Smart Hotel Front Desk**:
 
 ## 1. Quick Start & Deployment
 
-### Option A: Docker Compose (Recommended — All-in-One)
-Runs **Caddy + CaddyGate** inside a single container alongside 3 sample test containers (`whoami`, `sample-web`, `sample-api`) grouped under the **`caddygate`** stack:
+### Docker Compose Deployment (Recommended — All-in-One)
+Runs **Caddy + Coraza WAF + CaddyGate** alongside Redis (for 15-minute access log retention) and 3 sample test containers (`whoami`, `sample-web`, `sample-api`) grouped under the **`caddygate`** stack:
 
 ```bash
-cd docker
+git clone https://github.com/billy1030/caddygate.git
+cd caddygate/docker
 docker compose up -d --build
 ```
 
@@ -56,22 +57,6 @@ Then open:
 - `https://whoami.local/` → Auto-discovered container info (`whoami:80`)
 
 > **Security Tip:** Instead of mounting `/var/run/docker.sock` directly, you can connect CaddyGate to `tecnativa/docker-socket-proxy` by setting `DOCKER_HOST=tcp://socket-proxy:2375`.
-
-### Option B: Standalone Binary (Local Development / Windows)
-```bash
-# Build frontend (embedded into Go binary)
-cd web && npm install && npm run build
-
-# Build & run Go binary
-cd ..
-go build -o bin/caddygate ./cmd/caddygate
-./bin/caddygate
-```
-
-Optional CLI flag to seed the full-set sample configuration:
-```bash
-./bin/caddygate --seed-sample
-```
 
 ---
 
@@ -99,8 +84,9 @@ Manage reverse proxy routes for Docker containers, LAN devices, or external serv
   - `DEGRADED` — Some upstreams reachable, others unreachable.
   - `DOWN` — All upstreams unreachable (hover over the badge to view the exact error).
   - `REDIRECT` / `DISABLED` — Non-proxying or paused host.
-- **Check Status:** Run an immediate health probe on all hosts.
-- **Load Sample Config:** One-click loader that populates a full-set demo configuration (5 proxy hosts, 1 Access List, 1 Docker Override, Global Settings).
+- **Test Connections:** Run an immediate health probe on all hosts.
+- **Load Demo Setup:** One-click loader that populates a full-set demo configuration (5 proxy hosts, 1 Access List, 1 Docker Override, Global Settings).
+- **Add Website / App:** Create a new reverse proxy or redirect host. Every section also includes a **Search & Sort bar** for quick filtering.
 
 #### Creating / Editing a Proxy Host (3 Tabs)
 1. **Routing & TLS**
@@ -110,6 +96,7 @@ Manage reverse proxy routes for Docker containers, LAN devices, or external serv
    - **Path-Based Routes:** Route subpaths (e.g., `/api/*` → `sample-api:5678`) with optional prefix stripping (`handle_path`).
    - **TLS Mode:** Choose `Automatic HTTPS (HTTP-01)`, `ACME DNS-01 Challenge`, `Custom PEM Certificate`, `Internal CA` (LAN/self-signed), or `HTTP Only`.
 2. **Security & Auth**
+   - **Coraza Firewall (WAF):** Enable **Block Attacks (`WAF:ON`)** or **Log Only (`WAF:LOG`)** powered by OWASP Core Rule Set (CRS) to block SQL injection, XSS, PHP/ASP.NET probes, and scanner traffic.
    - **Access List:** Attach a reusable IP allow/deny + HTTP Basic Auth policy.
    - **Security Headers Preset:** One-click HSTS, `X-Frame-Options`, `X-Content-Type-Options`, and `Referrer-Policy`.
    - **Per-IP Rate Limiting:** Limit requests per IP over a time window (e.g., `120` requests per `1m`).
@@ -133,16 +120,16 @@ services:
 ```
 
 In the **Docker Containers** tab you can:
-- View every container's running state, image, exposed ports, networks, and badge (`Label-Managed`, `Label + GUI Override`, or `Unexposed`).
-- Click **Inspect / Override** on any label-managed container to inspect its raw `caddy*` labels and layer GUI overrides (extra domains, TLS override, extra directives, or disable the label route) **without restarting the container**.
-- Click **Expose in GUI** on any unexposed container to pre-fill a new Proxy Host with `containerName:port`.
+- View every container's running state, image, exposed ports, networks, and badge (`Auto-Configured`, `Auto + Custom Rules`, `Not Proxied`, or `Different Docker Network` if it needs to be attached to `caddygate_caddy_net`).
+- Click **Customize Rules** on any auto-configured container to inspect its raw `caddy*` labels and layer GUI overrides (extra domains, TLS override, extra directives, or disable the label route) **without restarting the container**.
+- Click **Configure Proxy** on any container to pre-fill a new Proxy Host with `containerName:port`.
 
 ---
 
 ### 3.4 TLS & Certificates
-- **Active Domain TLS Status:** Unified view of every active domain across GUI hosts and Docker labels.
-- **DNS-01 Challenge Providers:** Add API credentials for **Cloudflare**, **AWS Route53**, **DigitalOcean**, **DuckDNS**, or **Porkbun**. Credentials are encrypted at rest with **AES-256-GCM** and automatically **redacted** in Caddyfile previews and snapshots.
-- **Custom PEM Certificates:** Paste a PEM certificate and private key; CaddyGate validates the X.509 key pair, extracts SAN domains, issuer, and expiry date, and stores the private key with `0600` permissions.
+- **Active Domains:** Unified view of every active domain across GUI hosts and Docker labels, displaying TLS mode, issuer, **Next Renew** date (with days remaining), and certificate **Expiry**.
+- **DNS-01 Providers:** Add API credentials for **Cloudflare**, **AWS Route53**, **DigitalOcean**, **DuckDNS**, or **Porkbun**. Credentials are encrypted at rest with **AES-256-GCM** and automatically **redacted** in Caddyfile previews and snapshots.
+- **Custom PEM Certs:** Paste a PEM certificate and private key; CaddyGate validates the X.509 key pair, extracts SAN domains, issuer, and expiry date, and stores the private key with `0600` permissions.
 
 ---
 
@@ -158,32 +145,43 @@ Attach any Access List to multiple Proxy Hosts from the **Security & Auth** tab 
 
 ### 3.6 Live Logs
 - Streams Caddy's structured JSON access logs in real time over Server-Sent Events (SSE).
+- Backed by **Redis** with configurable rolling retention (**15 minutes** by default via `CADDYGATE_LOG_RETENTION_MINUTES`), with automatic in-memory fallback if Redis is unavailable.
 - Supports **Pause / Resume**, search filtering (by host, URI, IP, method), status class filter (`2xx`, `4xx`, `5xx`), and per-request latency in milliseconds.
 
 ---
 
 ### 3.7 Config Studio & Snapshots
-- **Live Preview:** View the deterministic compiled **Caddyfile** (with secrets redacted) or toggle **Adapted JSON** validated via Caddy's `/adapt` endpoint.
+- **Live Caddyfile / JSON:** View the deterministic compiled **Caddyfile** (with secrets redacted) or toggle **Caddy JSON** validated via Caddy's `/adapt` endpoint.
 - **Conflict Detection:** Highlights duplicate domain claims across Docker labels and GUI hosts.
-- **Apply Now:** Validates via `/adapt` and applies atomically via `/load` (zero-downtime reload).
+- **Apply Configuration:** Validates via `/adapt` and applies atomically via `/load` (zero-downtime reload).
 - **Backup & Restore:** Download the raw `Caddyfile`, **Export Backup** (JSON), or **Import JSON** to restore hosts and settings.
 - **Configuration Snapshots:** Browse historical applied/failed configs and click **Rollback** to revert Caddy immediately.
 
 ---
 
-### 3.8 API Keys & Audit Log
-- **Scoped API Keys:** Create `cdk_...` bearer tokens (SHA-256 hashed, shown once at creation) for CI/CD scripts:
-  ```bash
-  curl -H "Authorization: Bearer cdk_your_token_here" http://localhost:8080/api/hosts
-  ```
-- **Audit Log:** Tracks every administrative action (host changes, rollbacks, exports/imports, API key creation/revocation) with actor and timestamp.
+### 3.8 Engine, Plugins & Firewall Rules
+Manage the bundled Caddy engine, Coraza WAF rules, and compiled plugins in one place:
+- **Custom Rules:** Create, edit, delete, **Import `.conf`**, and **Export All** custom Coraza SecRules stored in `./data/waf-rules/` — changes are validated and hot-reloaded without rebuilding Docker.
+- **Built-In OWASP CRS:** Browse, search (by rule ID, PHP, ASP.NET, SQL, XSS, etc.), inspect in **JSON** or **Raw `.conf`**, and download the bundled OWASP Core Rule Set rules.
+- **Installed Plugins:** Inspect the compiled Caddy engine and all bundled modules (DNS-01 providers, `caddy-ratelimit`, `coraza-caddy`).
+- **Reload Firewall Rules:** Trigger an immediate zero-downtime WAF & Caddy reload.
 
 ---
 
-### 3.9 Global Settings
+### 3.9 API Keys & Audit Log
+- **Scoped API Keys:** Create `cdk_...` bearer tokens (SHA-256 hashed, shown once at creation) for CI/CD scripts and automated backups:
+  ```bash
+  curl -H "Authorization: Bearer cdk_your_token_here" http://localhost:8080/api/hosts
+  ```
+- **Audit Log:** Tracks every administrative action (host changes, WAF rule edits, rollbacks, exports/imports, API key creation/revocation) with actor, target, and timestamp.
+
+---
+
+### 3.10 Global Settings
 Configure instance-wide Caddy global options:
 - **ACME Email** & **Let's Encrypt Staging CA** toggle
 - **Auto HTTPS Mode** (`Default`, `disable_redirects`, `off`)
+- **Internal CA Certificate Lifetime** (`12h`, `30d`, `60d`, `90d` default, `180d`, `365d` — controls `tls internal` cert expiry and renewal window)
 - **Default Global DNS-01 Provider**
 - **Extra Global Options**
 
@@ -225,4 +223,7 @@ In **Proxy Hosts → Add Proxy Host**:
 | `CADDYGATE_DOCKER_ENABLED` | `true` | Enable Docker Engine watcher |
 | `DOCKER_HOST` | *(auto-detect)* | Override Docker socket/pipe (e.g., `tcp://socket-proxy:2375`) |
 | `CADDYGATE_LABEL_PREFIX` | `caddy` | Docker label prefix for auto-discovery |
+| `CADDYGATE_REDIS_ADDR` | *(empty — memory fallback)* | Redis address for rolling access logs (e.g., `caddygate-redis:6379`) |
+| `CADDYGATE_REDIS_PASSWORD` | *(empty)* | Optional Redis password |
+| `CADDYGATE_LOG_RETENTION_MINUTES` | `15` | Rolling live access log retention window in minutes |
 | `CADDYGATE_COOKIE_SECURE` | `false` | Set `Secure` flag on session cookies (enable behind HTTPS) |

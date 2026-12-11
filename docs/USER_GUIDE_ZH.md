@@ -1,6 +1,6 @@
-# CaddyGate 使用指南 (`v0.1.1`)
+# CaddyGate 使用指南
 
-**CaddyGate** 是一款混合架构的 **Caddy Docker 反向代理与 Web 图形化管理工具**。它同时支持类似 `caddy-docker-proxy` 的 Docker 容器标签自动发现，以及现代化的 Web 界面，用于管理手动代理主机、容器覆盖配置、TLS/DNS-01 证书、安全中间件、客户端容器存活检测以及实时可观测性。
+**CaddyGate** 是一款集 **Caddy Docker 反向代理、Coraza 網站防火牆（WAF）與 Web 網頁管理介面（GUI）** 於一體的解決方案。它同時支援類似 `caddy-docker-proxy` 的 Docker 容器標籤自動發現，以及免捲動超頁的單頁式現代化控制台，輕鬆管理代理主機、容器覆蓋規則、自動 HTTPS/DNS-01 憑證、OWASP 防火牆規則、客戶端存活檢測與 Redis 即時訪問日誌。
 
 ---
 
@@ -32,46 +32,31 @@
 
 ## 1. 快速开始与部署
 
-### 方式一：Docker Compose 一键部署（推荐）
-在单个容器中运行 **Caddy + CaddyGate**，并附带 3 个测试示例容器（`whoami`、`sample-web`、`sample-api`），在 Docker Desktop 中统一归类于 **`caddygate`** 分组：
+### Docker Compose 一鍵部署（推薦）
+在容器中同時啟動 **Caddy + Coraza WAF + CaddyGate**、Redis（保留 15 分鐘即時日誌）以及 3 個測試範例容器（`whoami`、`sample-web`、`sample-api`），在 Docker Desktop 中統一歸類於 **`caddygate`** 分組：
 
 ```bash
-cd docker
+git clone https://github.com/billy1030/caddygate.git
+cd caddygate/docker
 docker compose up -d --build
 ```
 
-- **Web 管理界面：** `http://localhost:8080`
-- **反向代理端口：** `8088` → `80`（HTTP，若本机 80 端口空闲可改为 `80:80`）、`443`（HTTPS / HTTP3）
-- **示例容器直连端口：** `sample-web`（`http://localhost:8081`）、`sample-api`（`http://localhost:5678`）
+- **Web 管理介面：** `http://localhost:8080`
+- **反向代理端口：** `8088` → `80`（HTTP，若本機 80 端口空閒可改為 `80:80`）、`443`（HTTPS / HTTP3）
+- **範例容器直連端口：** `sample-web`（`http://localhost:8081`）、`sample-api`（`http://localhost:5678`）
 
-#### 本地测试示例域名
-在系统的 `hosts` 文件（Windows 为 `C:\Windows\System32\drivers\etc\hosts`，Linux/macOS 为 `/etc/hosts`）中添加一行：
+#### 本地測試範例域名
+在系統的 `hosts` 檔案（Windows 為 `C:\Windows\System32\drivers\etc\hosts`，Linux/macOS 為 `/etc/hosts`）中添加一行：
 ```text
 127.0.0.1 app.local www.app.local web.local api.local whoami.local
 ```
-然后在浏览器打开（注意带 `https://`）：
-- `https://app.local/` → Nginx 欢迎页（`sample-web:80`）
+然後在瀏覽器打開（注意帶 `https://`）：
+- `https://app.local/` → Nginx 歡迎頁（`sample-web:80`）
 - `https://app.local/api/test` → `{"service":"sample-api","status":"ok"}`（`sample-api:5678`）
-- `https://www.app.local/` → 自动 `301` 重定向到 `https://app.local/`
-- `https://whoami.local/` → 标签自动发现的容器信息（`whoami:80`）
+- `https://www.app.local/` → 自動 `301` 重定向到 `https://app.local/`
+- `https://whoami.local/` → 標籤自動發現的容器資訊（`whoami:80`）
 
-> **安全建议：** 若不希望直接挂载 `/var/run/docker.sock`，可通过设置环境变量 `DOCKER_HOST=tcp://socket-proxy:2375` 连接到 `tecnativa/docker-socket-proxy`。
-
-### 方式二：本地独立二进制运行（开发 / Windows 预览）
-```bash
-# 1. 编译前端（自动嵌入 Go 二进制文件）
-cd web && npm install && npm run build
-
-# 2. 编译并启动 Go 后端
-cd ..
-go build -o bin/caddygate ./cmd/caddygate
-./bin/caddygate
-```
-
-可选命令行参数，用于一键导入完整示例配置到数据库：
-```bash
-./bin/caddygate --seed-sample
-```
+> **安全建議：** 若不希望直接掛載 `/var/run/docker.sock`，可透過設定環境變數 `DOCKER_HOST=tcp://socket-proxy:2375` 連接到 `tecnativa/docker-socket-proxy`。
 
 ---
 
@@ -99,8 +84,9 @@ go build -o bin/caddygate ./cmd/caddygate
   - `DEGRADED` — 部分上游在线、部分离线。
   - `DOWN` — 所有上游均不可达（鼠标悬停在标签上可查看具体错误信息）。
   - `REDIRECT` / `DISABLED` — 重定向主机或已禁用的主机。
-- **Check Status：** 立即手动触发一次全量健康探测。
-- **Load Sample Config：** 一键导入完整示例配置（包含 5 个代理主机、1 个访问控制列表、1 个 Docker 覆盖配置和全局设置）。
+- **Test Connections：** 立即手動觸發一次全量健康探測。
+- **Load Demo Setup：** 一鍵匯入完整範例配置（包含 5 個代理主機、1 個訪問控制列表、1 個 Docker 覆蓋配置和全局設定）。
+- **Add Website / App：** 新增代理或重定向規則。每個分頁均提供**搜尋與排序列**，方便快速篩選。
 
 #### 新建 / 编辑代理主机（3 个标签页）
 1. **Routing & TLS（路由与证书）**
@@ -109,11 +95,12 @@ go build -o bin/caddygate ./cmd/caddygate
    - **负载均衡与健康检查：** 支持 `round_robin`、`least_conn`、`ip_hash`、`first` 策略及主动健康检查路径（如 `/healthz`）。
    - **Path-Based Routes（路径路由）：** 按路径转发到不同后端（例如 `/api/*` → `sample-api:5678`），支持勾选 **Strip** 自动去除路径前缀（生成 `handle_path`）。
    - **TLS 模式：** 支持 `Automatic HTTPS (HTTP-01)`、`ACME DNS-01`（泛域名证书）、`Custom PEM Certificate`（自定义证书）、`Internal CA`（局域网自签证书）或 `HTTP Only`。
-2. **Security & Auth（安全与认证）**
-   - **Access List：** 绑定可复用的 IP 白名单/黑名单 + HTTP Basic Auth 策略。
-   - **Security Headers Preset：** 一键启用 HSTS、`X-Frame-Options`、`X-Content-Type-Options`、`Referrer-Policy` 安全响应头。
-   - **Per-IP Rate Limiting：** 基于客户端 IP 的限流保护（例如 `1m` 内最多 `120` 次请求）。
-   - **Forward Auth SSO：** 内置 **Authelia**、**Authentik**、**Tinyauth** 一键预设模板，也支持自定义认证服务。
+2. **Security & Auth（安全與認證）**
+   - **Coraza Firewall (WAF)：** 可逐一為主機啟用 **Block Attacks (`WAF:ON`)** 或 **Log Only (`WAF:LOG`)**，內建 OWASP Core Rule Set (CRS) 阻擋 SQL 注入、XSS、PHP/ASP.NET 探測與惡意掃描器。
+   - **Access List：** 綁定可復用的 IP 白名單/黑名單 + HTTP Basic Auth 策略。
+   - **Security Headers Preset：** 一鍵啟用 HSTS、`X-Frame-Options`、`X-Content-Type-Options`、`Referrer-Policy` 安全響應頭。
+   - **Per-IP Rate Limiting：** 基於客戶端 IP 的限流保護（例如 `1m` 內最多 `120` 次請求）。
+   - **Forward Auth SSO：** 內建 **Authelia**、**Authentik**、**Tinyauth** 一鍵預設模板，也支援自訂認證服務。
 3. **Headers & Advanced（响应头与高级选项）**
    - 自定义响应头键值对、WebSockets、保留上游 Host、跳过上游 TLS 证书校验，以及原生 Caddyfile 指令扩展框。
 
@@ -132,58 +119,69 @@ services:
       caddy.reverse_proxy: "{{upstreams 80}}"
 ```
 
-在 **Docker Containers** 页面中可以：
-- 查看所有容器的运行状态、镜像、暴露端口、所在网络及代理标签（`Label-Managed`、`Label + GUI Override`、`Unexposed`）。
-- 对带有 `caddy*` 标签的容器点击 **Inspect / Override**，查看原始标签并叠加 GUI 覆盖配置（追加额外域名、强制 TLS 模式、注入额外指令或临时禁用标签路由），**无需修改 `docker-compose.yml` 或重启容器**。
-- 对未暴露的容器点击 **Expose in GUI**，一键预填 `容器名:端口` 创建代理主机。
+在 **Docker Containers** 頁面中可以：
+- 查看所有容器的運行狀態、映像檔、暴露端口、所在網路及狀態標籤（`Auto-Configured`、`Auto + Custom Rules`、`Not Proxied`，以及跨網路提示 `Different Docker Network`）。
+- 對帶有 `caddy*` 標籤的容器點擊 **Customize Rules**，查看原始標籤並疊加 GUI 覆蓋配置（追加額外域名、強制 TLS 模式、注入額外指令或暫時禁用標籤路由），**無需修改 `docker-compose.yml` 或重啟容器**。
+- 對任何容器點擊 **Configure Proxy**，一鍵預填 `容器名:端口` 建立代理主機。
 
 ---
 
-### 3.4 TLS & Certificates（证书与 DNS-01 管理）
-- **Active Domain TLS Status：** 统一总览所有 GUI 主机和 Docker 标签域名的 TLS 模式、签发机构与到期时间。
-- **DNS-01 Challenge Providers：** 支持 **Cloudflare**、**AWS Route53**、**DigitalOcean**、**DuckDNS**、**Porkbun**。API 密钥使用 **AES-256-GCM 加密存储**，并在 Caddyfile 预览和历史快照中自动脱敏（`REDACTED`）。
-- **Custom PEM Certificates：** 上传自定义 PEM 证书与私钥，系统自动校验证书与私钥是否匹配、解析 SAN 域名、签发者及过期时间，并以 `0600` 权限安全落盘。
+### 3.4 TLS & Certificates（憑證與 DNS-01 管理）
+- **Active Domains：** 統一總覽所有 GUI 主機和 Docker 標籤域名的 TLS 模式、簽發機構、**下次自動續期日（Next Renew）**與到期時間（Expiry）。
+- **DNS-01 Providers：** 支援 **Cloudflare**、**AWS Route53**、**DigitalOcean**、**DuckDNS**、**Porkbun**。API 金鑰使用 **AES-256-GCM 加密儲存**，並在 Caddyfile 預覽和歷史快照中自動脫敏（`REDACTED`）。
+- **Custom PEM Certs：** 上傳自訂 PEM 憑證與私鑰，系統自動校驗證書與私鑰是否匹配、解析 SAN 域名、簽發者及過期時間，並以 `0600` 權限安全落盤。
 
 ---
 
-### 3.5 Access Lists（可复用访问控制列表）
-创建一次即可绑定到多个代理主机：
-- **Allowed IPs / CIDRs：** IP 白名单（如 `192.168.1.0/24`）
-- **Denied IPs / CIDRs：** IP 黑名单
-- **HTTP Basic Auth Users：** 用户名与密码（后端自动使用 bcrypt 哈希存储）
+### 3.5 Access Lists（可復用訪問控制列表）
+建立一次即可綁定到多個代理主機：
+- **Allowed IPs / CIDRs：** IP 白名單（如 `192.168.1.0/24`）
+- **Denied IPs / CIDRs：** IP 黑名單
+- **HTTP Basic Auth Users：** 使用者名稱與密碼（後端自動使用 bcrypt 雜湊儲存）
 
 ---
 
-### 3.6 Live Logs（实时访问日志）
-- 通过 Server-Sent Events (SSE) 实时推送 Caddy 结构化 JSON 访问日志。
-- 支持 **暂停 / 恢复**、关键词搜索（域名、URI、客户端 IP、请求方法）、状态码筛选（`2xx` / `4xx` / `5xx`）以及毫秒级延迟显示。
+### 3.6 Live Logs（即時訪問日誌）
+- 透過 Server-Sent Events (SSE) 即時推送 Caddy 結構化 JSON 訪問日誌。
+- 預設整合 **Redis** 滾動保留最近 **15 分鐘** 的訪問日誌（可由 `CADDYGATE_LOG_RETENTION_MINUTES` 調整；若 Redis 不可用會自動回退至記憶體快取）。
+- 支援 **暫停 / 恢復**、關鍵字搜尋（域名、URI、客戶端 IP、請求方法）、狀態碼篩選（`2xx` / `4xx` / `5xx`）以及毫秒級延遲顯示。
 
 ---
 
-### 3.7 Config Studio（配置工作室与快照回滚）
-- **实时预览与校验：** 查看合并生成的 **Caddyfile**（敏感密钥自动脱敏），或切换为经过 Caddy `/adapt` 接口校验后的 **Adapted JSON**。
-- **冲突检测：** 自动检测 Docker 标签与 GUI 主机之间是否存在重复域名冲突。
-- **Apply Now：** 先通过 `/adapt` 干跑校验，校验通过后通过 `/load` 零停机热重载。
-- **备份与导入：** 支持下载独立 `Caddyfile`、导出完整 JSON 备份（**Export Backup**）或导入 JSON 备份（**Import JSON**）。
-- **Configuration Snapshots（历史快照）：** 查看每次生效或失败的配置记录，并支持一键 **Rollback（回滚）**。
+### 3.7 Config Studio（配置工作室與快照回滾）
+- **Live Caddyfile / JSON：** 查看合併生成的 **Caddyfile**（敏感金鑰自動脫敏），或切換為經過 Caddy `/adapt` 介面校驗後的 **Caddy JSON**。
+- **衝突檢測：** 自動檢測 Docker 標籤與 GUI 主機之間是否存在重複域名衝突。
+- **Apply Configuration：** 先透過 `/adapt` 乾跑校驗，通過後透過 `/load` 零停機熱重載。
+- **備份與匯入：** 支援下載獨立 `Caddyfile`、匯出完整 JSON 備份（**Export Backup**）或匯入 JSON 備份（**Import JSON**）。
+- **Configuration Snapshots（歷史快照）：** 查看每次生效或失敗的配置記錄，並支援一鍵 **Rollback（回滾）**。
 
 ---
 
-### 3.8 API Keys & Audit Log（API 密钥与审计日志）
-- **Scoped API Keys：** 创建 `cdk_...` Bearer Token（仅在创建时显示一次，数据库仅存 SHA-256 哈希），适用于 CI/CD 自动化调用：
+### 3.8 Engine, Plugins & Firewall Rules（引擎、外掛與防火牆規則）
+在單一頁面統一管理 Caddy 引擎、Coraza 防火牆規則與已編譯外掛：
+- **Custom Rules（自訂規則）：** 新增、編輯、刪除、**Import `.conf`** 與 **Export All** 匯出 `./data/waf-rules/` 內的自訂 Coraza SecRules，儲存後即時校驗並熱重載，無需重建 Docker 容器。
+- **Built-In OWASP CRS（內建 OWASP 規則集）：** 瀏覽、搜尋（依規則 ID、PHP、ASP.NET、SQL、XSS 等關鍵字），並支援切換 **JSON** 或 **Raw `.conf`** 檢視與下載。
+- **Installed Plugins（已安裝外掛）：** 檢視內建 Caddy 引擎與所有已編譯模組（DNS-01、限流、`coraza-caddy` 等）。
+- **Reload Firewall Rules：** 一鍵零停機重載防火牆規則與 Caddy 配置。
+
+---
+
+### 3.9 API Keys & Audit Log（API 金鑰與審計日誌）
+- **Scoped API Keys：** 建立 `cdk_...` Bearer Token（僅在建立時顯示一次，資料庫僅存 SHA-256 雜湊），適用於 CI/CD 自動化呼叫或定時備份：
   ```bash
-  curl -H "Authorization: Bearer cdk_你的密钥" http://localhost:8080/api/hosts
+  curl -H "Authorization: Bearer cdk_你的金鑰" http://localhost:8080/api/hosts
   ```
-- **Audit Log：** 完整记录每次配置变更（增删改代理主机、回滚、导入导出、密钥管理等）的操作者与时间。
+- **Audit Log：** 完整記錄每次配置變更（代理主機、WAF 規則、快照回滾、匯入匯出、金鑰管理等）的操作者、目標與時間。
 
 ---
 
-### 3.9 Global Settings（全局设置）
-用于配置 Caddyfile 顶部的全局选项块：
-- **ACME Email** 与 **Let's Encrypt 测试环境（Staging CA）** 开关
-- **Auto HTTPS 模式**（默认启用、禁用自动跳转或关闭）
-- **全局默认 DNS-01 提供商**
-- **额外全局配置指令**
+### 3.10 Global Settings（全局設定）
+用於配置 Caddyfile 頂部的全局選項塊：
+- **ACME Email** 與 **Let's Encrypt 測試環境（Staging CA）** 開關
+- **Auto HTTPS 模式**（預設啟用、禁用自動跳轉或關閉）
+- **Internal CA Certificate Lifetime（內部自簽憑證有效期）：** 可選 `12h`、`30d`、`60d`、`90d`（預設）、`180d`、`365d`
+- **全局預設 DNS-01 提供商**
+- **額外全局配置指令**
 
 ---
 
@@ -222,5 +220,8 @@ CaddyGate 同时支持将流量**转发到外部 IP**以及**通过外部公网 
 | `CADDYGATE_MANAGE_CADDY` | `false`（Docker 中为 `true`） | 是否由 CaddyGate 自动拉起并托管 Caddy 进程 |
 | `CADDYGATE_DOCKER_ENABLED` | `true` | 是否启用 Docker 引擎监听 |
 | `DOCKER_HOST` | *(自动检测)* | 自定义 Docker Socket/Pipe（如 `tcp://socket-proxy:2375`） |
-| `CADDYGATE_LABEL_PREFIX` | `caddy` | Docker 自动发现标签前缀 |
-| `CADDYGATE_COOKIE_SECURE` | `false` | 是否为会话 Cookie 开启 `Secure` 标记（HTTPS 环境下建议开启） |
+| `CADDYGATE_LABEL_PREFIX` | `caddy` | Docker 自動發現標籤前綴 |
+| `CADDYGATE_REDIS_ADDR` | *(留空 — 回退記憶體)* | Redis 服務地址（如 `caddygate-redis:6379`） |
+| `CADDYGATE_REDIS_PASSWORD` | *(留空)* | 可選 Redis 密碼 |
+| `CADDYGATE_LOG_RETENTION_MINUTES` | `15` | 即時訪問日誌保留分鐘數 |
+| `CADDYGATE_COOKIE_SECURE` | `false` | 是否為會話 Cookie 開啟 `Secure` 標記（HTTPS 環境建議開啟） |
