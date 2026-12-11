@@ -2,7 +2,13 @@
 
 An easy-to-use **Web GUI for Caddy Reverse Proxy & Coraza Firewall (WAF)** (`v0.3.0`) — manage Docker apps, automatic HTTPS certificates, and OWASP web attack protection from a single dashboard, with no manual config file editing required.
 
-![CaddyGate Web GUI](docs/screenshots/caddygate-ui.jpg)
+![CaddyGate Proxy Hosts](docs/screenshots/proxy-hosts.png)
+
+## Screenshots
+
+| Coraza WAF & Built-In OWASP CRS Rules | TLS & Certificates (Expiry & Next Renewal) |
+| :---: | :---: |
+| ![Coraza WAF & OWASP CRS](docs/screenshots/waf-owasp-crs.jpg) | ![TLS & Certificates](docs/screenshots/tls-certificates.jpg) |
 
 ## Key Features
 
